@@ -39,6 +39,8 @@ python -m frontend.app
 Open `http://127.0.0.1:8765` to configure gold nanoparticle runs, launch simulations, and inspect saved thermodynamic output and analysis summaries. Simulations run locally in a separate process; stop the GUI with `Ctrl+C`.
 The 3D structure studio also includes the ASE G2 reference molecule library for browsing; these reference geometries are display-only and are not simulation-ready.
 
+![NanoSim dashboard with the interactive 3D gold nanoparticle viewer and simulation controls](docs/images/nanosim-dashboard.png)
+
 ## Interpreting the output
 - `thermo_production.csv`: Step, Time (ps), Temp (K), PotEng/KinEng/TotEng (eV, whole system), Press.
 - `analysis_summary.json`:
