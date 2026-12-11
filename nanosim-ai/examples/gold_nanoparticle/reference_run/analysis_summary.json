@@ -1,0 +1,49 @@
+{
+  "n_atoms": 3925,
+  "production_frames": 101,
+  "temperature_K": {
+    "mean": 300.02631938123756,
+    "sem_block5": 0.08806983598171442,
+    "target": 300.0,
+    "std_observed": 4.082311766148411,
+    "std_expected_canonical": 3.9098112747064477
+  },
+  "potential_energy_eV_per_atom": {
+    "mean": -3.7669966828127186,
+    "sem_block5": 8.218063935832445e-06,
+    "first_half": [
+      -3.7670154078980893,
+      2.0744950567775673e-05
+    ],
+    "second_half": [
+      -3.7669780323292814,
+      2.3838559436346905e-05
+    ],
+    "halves_agree_within_2_combined_sem": true
+  },
+  "first_neighbour_peak_angstrom": 2.875,
+  "msd_core_angstrom2_at_25ps_and_50ps": [
+    0.08105732393494704,
+    0.0795545959699444
+  ],
+  "coordination_cutoff_angstrom": 3.5,
+  "coordination_histogram": {
+    "5": 20,
+    "6": 176,
+    "7": 159,
+    "8": 199,
+    "9": 267,
+    "10": 121,
+    "11": 177,
+    "12": 2783,
+    "13": 23
+  },
+  "surface_atom_fraction": 0.2850955414012739,
+  "msd_angstrom2_plateau_second_half_mean": {
+    "all": 0.09818683649223116,
+    "core_cn12": 0.08337247079148502,
+    "surface_cn_lt12": 0.13285190298179192
+  },
+  "msd_note": "Solid particle: MSD plateaus at the vibrational amplitude; no diffusion coefficient is fitted because no diffusive (linear) regime exists.",
+  "wall_time_s": 194.72598835300005
+}

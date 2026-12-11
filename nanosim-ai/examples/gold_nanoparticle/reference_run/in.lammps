@@ -1,0 +1,22 @@
+# NanoSim AI generated input
+units metal
+atom_style atomic
+boundary s s s
+read_data structure.data
+pair_style eam
+pair_coeff * * Au_u3.eam
+neighbor 2.0 bin
+neigh_modify every 1 delay 0 check yes
+thermo_style custom step time temp pe ke etotal press
+thermo_modify norm no flush yes lost error
+thermo 100
+timestep 0.001
+min_style cg
+minimize 1.0e-12 1.0e-8 20000 200000
+reset_timestep 0
+velocity all create 300.0 4928459 mom yes rot yes dist gaussian
+fix thermostat all nvt temp 300.0 300.0 0.1
+run 20000
+dump traj all custom 500 trajectory.lammpstrj id type x y z xu yu zu vx vy vz
+dump_modify traj sort id
+run 50000

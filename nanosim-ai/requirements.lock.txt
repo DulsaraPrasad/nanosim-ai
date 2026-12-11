@@ -1,0 +1,8 @@
+# Versions verified together on 2026-12-11 (Ubuntu 24.04, Python 3.12.3)
+lammps==2025.7.22.4.0
+mpich==5.0.2
+ase==3.30.0
+numpy==2.5.5
+scipy==1.18.1
+matplotlib==3.11.2
+pytest==9.2.0

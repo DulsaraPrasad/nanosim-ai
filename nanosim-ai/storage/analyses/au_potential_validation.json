@@ -1,0 +1,10 @@
+{
+  "potential_id": "au_eam_foiles1986",
+  "potential_sha256": "f34555e13ff7abdaf7350515759d0e3f353a3ad7003208052e3d6045311d42be",
+  "method": "LAMMPS single points, 4x4x4 FCC (256 atoms), 21 lattice constants 3.98-4.18 \u00c5, Birch-Murnaghan fit",
+  "lattice_constant_angstrom": 4.080002996681688,
+  "cohesive_energy_eV_per_atom": 3.9299949785097943,
+  "bulk_modulus_GPa": 166.73103397927827,
+  "max_fit_residual_eV_per_atom": 8.255330005368933e-06,
+  "file_header_lattice_constant_angstrom": 4.08
+}
