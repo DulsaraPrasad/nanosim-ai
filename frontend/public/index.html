@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101311">
+  <title>NanoSim — Molecular dynamics workspace</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101311;
+      --panel: #171b18;
+      --panel-raised: #1c211d;
+      --line: #292f2a;
+      --muted: #8c958d;
+      --text: #edf1ec;
+      --lime: #c5f36b;
+      --lime-dark: #1c2813;
+      --blue: #86c9ee;
+      --red: #f08e82;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { min-height: 100vh; }
+    .sidebar {
+      width: 238px;
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      padding: 27px 17px 18px;
+      background: #141815;
+      border-right: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px; }
+    .brand-mark {
+      width: 35px; height: 35px; border-radius: 11px; display: grid; place-items: center;
+      background: var(--lime); color: #14180f;
+    }
+    .brand-mark svg { width: 23px; height: 23px; }
+    .brand-name { font-size: 15px; font-weight: 720; letter-spacing: -.4px; }
+    .brand-caption { color: var(--muted); font-size: 10px; letter-spacing: 1.15px; text-transform: uppercase; }
+    .nav-label { margin: 42px 10px 12px; color: #6d776f; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; }
+    .nav-item {
+      display: flex; width: 100%; align-items: center; gap: 12px; padding: 10px 11px;
+      border: 0; border-radius: 8px; background: transparent; color: #9da69e; text-align: left;
+      font-size: 13px; font-weight: 550;
+    }
+    .nav-item.active { background: #242a24; color: var(--lime); }
+    .nav-item svg { width: 17px; height: 17px; }
+    .nav-count { margin-left: auto; color: #7d877f; font-size: 11px; }
+    .sidebar-spacer { flex: 1; }
+    .potential-card { margin: 10px 2px 15px; padding: 14px; border: 1px solid #30372f; border-radius: 10px; background: #191e19; }
+    .potential-top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 650; }
+    .verified { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 10px #c5f36855; }
+    .potential-card p { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
+    .sidebar-foot { display: flex; align-items: center; gap: 8px; padding: 13px 10px 0; border-top: 1px solid var(--line); color: #a3aca4; font-size: 11px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); }
+    .main { max-width: 1600px; margin-left: 238px; padding: 0 43px 48px; }
+    .topbar { height: 73px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .breadcrumbs { color: var(--muted); font-size: 12px; }
+    .breadcrumbs strong { color: var(--text); font-weight: 550; }
+    .top-actions { display: flex; align-items: center; gap: 17px; }
+    .local-pill { display: flex; align-items: center; gap: 7px; color: #9fa89f; font-size: 11px; }
+    .avatar { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #3b433b; border-radius: 50%; color: var(--lime); font-size: 11px; }
+    .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 34px 0 25px; }
+    .eyebrow { color: var(--lime); font-size: 10px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; }
+    h1 { margin: 8px 0 7px; font-size: clamp(26px, 3vw, 36px); font-weight: 570; letter-spacing: -1.5px; line-height: 1.15; }
+    .hero p { margin: 0; color: var(--muted); font-size: 13px; }
+    .primary-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 41px; padding: 0 16px; border: 0; border-radius: 7px;
+      background: var(--lime); color: #161a12; font-size: 12px; font-weight: 720;
+      transition: background .15s, transform .15s;
+    }
+    .primary-btn:hover { background: #d3ff80; transform: translateY(-1px); }
+    .primary-btn:disabled { cursor: wait; opacity: .7; transform: none; }
+    .primary-btn svg { width: 15px; height: 15px; }
+    .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
+    .metric {
+      min-height: 101px; padding: 16px 17px; border: 1px solid var(--line); border-radius: 9px;
+      background: var(--panel);
+    }
+    .metric-label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+    .metric-icon { color: #9eaa9f; font-size: 14px; }
+    .metric-value { margin-top: 8px; font-size: 24px; font-weight: 590; letter-spacing: -.7px; }
+    .metric-note { margin-top: 2px; color: #778078; font-size: 10px; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, .92fr); gap: 15px; margin-top: 17px; align-items: start; }
+    .workspace-left { display: grid; min-width: 0; gap: 15px; }
+    .panel { border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 17px 18px 0; }
+    .panel-title { font-size: 13px; font-weight: 650; }
+    .panel-subtitle { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .select-small { max-width: 160px; padding: 6px 26px 6px 9px; border: 1px solid #343b35; border-radius: 6px; background: #1c211d; color: #bdc5bd; font-size: 10px; }
+    .chart-legend { display: flex; gap: 15px; padding: 12px 19px 0; color: #a8b0a8; font-size: 10px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-line { width: 12px; height: 2px; background: var(--lime); }
+    .legend-line.blue { background: var(--blue); }
+    .chart-wrap { height: 205px; padding: 7px 12px 8px; }
+    #chart { display: block; width: 100%; height: 100%; }
+    .empty-chart { display: grid; place-items: center; height: 100%; color: #778078; font-size: 11px; }
+    .chart-foot { display: flex; justify-content: space-between; padding: 0 19px 14px; color: #7c857d; font-size: 9px; }
+    .structure-panel { overflow: hidden; }
+    .structure-panel .panel-head { align-items: center; padding-bottom: 13px; }
+    .viewer-mode-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 17px 11px; }
+    .viewer-mode-title { color: #e4e9e3; font-size: 13px; font-weight: 650; }
+    .viewer-mode-note { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .viewer-tabs { display: flex; gap: 3px; padding: 3px; border: 1px solid #303730; border-radius: 7px; background: #111512; }
+    .viewer-tab { padding: 6px 9px; border: 0; border-radius: 5px; background: transparent; color: #939d94; font-size: 10px; white-space: nowrap; }
+    .viewer-tab[aria-pressed="true"] { background: #2a3229; color: var(--lime); }
+    .viewer-tab-count { margin-left: 4px; color: #7e887f; font-size: 9px; }
+    .viewer-toolbar { display: flex; min-height: 38px; align-items: center; justify-content: flex-end; padding: 0 16px 10px; }
+    .viewer-toolbar .select-small { max-width: 230px; }
+    .molecule-controls { display: flex; align-items: center; gap: 9px; }
+    .molecule-search { width: min(230px, 42vw); padding: 7px 9px; border: 1px solid #343b35; border-radius: 6px; outline: none; background: #1c211d; color: #dce2dc; font-size: 10px; }
+    .molecule-search:focus { border-color: #9dc34e; }
+    .molecule-count { min-width: 68px; color: #89938a; text-align: right; font-size: 9px; }
+    .molecule-browser { padding: 0 16px 12px; }
+    .molecule-browser[hidden], .viewer-toolbar [hidden] { display: none; }
+    .molecule-list { display: grid; max-height: 154px; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 6px; overflow-y: auto; padding: 2px 3px 4px 0; }
+    .molecule-item { display: flex; min-width: 0; flex-direction: column; gap: 2px; padding: 7px 9px; border: 1px solid #303730; border-radius: 6px; background: #1a1f1b; color: #e1e7e0; text-align: left; }
+    .molecule-item:hover { border-color: #536147; background: #202820; }
+    .molecule-item[aria-pressed="true"] { border-color: #a4c85f; background: #222c1b; }
+    .molecule-name { overflow: hidden; font-size: 10px; font-weight: 620; text-overflow: ellipsis; white-space: nowrap; }
+    .molecule-formula { color: #89938a; font-size: 9px; }
+    .molecule-disclaimer { margin: 0 0 9px; color: #778078; font-size: 9px; }
+    .structure-stage {
+      position: relative; height: 355px; overflow: hidden; border-top: 1px solid #252b26;
+      background: radial-gradient(ellipse at 50% 46%, #202720 0%, #171c18 52%, #141815 100%);
+      touch-action: none;
+    }
+    #structure-canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+    #structure-canvas:active { cursor: grabbing; }
+    .structure-empty { position: absolute; inset: 0; display: grid; place-items: center; color: #788179; font-size: 11px; pointer-events: none; }
+    .structure-empty[hidden] { display: none; }
+    .structure-hint { position: absolute; right: 12px; bottom: 10px; color: #788179; font-size: 9px; pointer-events: none; }
+    .structure-tooltip {
+      position: absolute; display: none; z-index: 1; padding: 7px 9px; border: 1px solid #424b40;
+      border-radius: 6px; background: #111612ed; color: #e8eee7; box-shadow: 0 4px 14px #0006;
+      font: 10px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; pointer-events: none; white-space: nowrap;
+    }
+    .structure-footer { display: flex; align-items: center; gap: 11px; padding: 10px 15px; border-top: 1px solid var(--line); }
+    .viewer-button {
+      display: inline-flex; align-items: center; justify-content: center; min-width: 31px; height: 29px;
+      padding: 0 8px; border: 1px solid #343b35; border-radius: 6px; background: #1c211d;
+      color: #c9d1c9; font-size: 10px;
+    }
+    .viewer-button:hover { border-color: #687654; color: var(--lime); }
+    #frame-slider { margin: 0; }
+    .frame-label { min-width: 96px; color: #9da69e; text-align: right; font-size: 9px; font-variant-numeric: tabular-nums; }
+    .structure-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 15px; padding: 0 16px 13px; color: #929c93; font-size: 9px; }
+    .atom-legend { display: flex; align-items: center; gap: 6px; }
+    .atom-dot { width: 8px; height: 8px; border-radius: 50%; background: #eab54f; box-shadow: 0 0 7px #eab54f66; }
+    .atom-dot.surface { background: #64bfd7; box-shadow: 0 0 7px #64bfd766; }
+    .viewer-stats { margin-left: auto; color: #707a71; }
+    .sim-panel { scroll-margin-top: 20px; }
+    .sim-panel .panel-head { padding-bottom: 15px; }
+    .form-content { padding: 0 17px 17px; }
+    .field { margin-top: 13px; }
+    .field-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .field label { color: #c1c9c1; font-size: 10px; font-weight: 550; }
+    .field output { color: var(--lime); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .range-line { display: flex; align-items: center; gap: 10px; }
+    input[type="range"] { flex: 1; width: 100%; height: 3px; margin: 9px 0; accent-color: var(--lime); cursor: pointer; }
+    .range-edge { min-width: 22px; color: #788179; font-size: 9px; }
+    .field-note { margin-top: 1px; color: #747d75; font-size: 9px; }
+    .form-divider { height: 1px; margin: 15px 0 10px; background: var(--line); }
+    .form-select, .seed-input { width: 100%; padding: 8px 9px; border: 1px solid #343b35; border-radius: 6px; outline: none; background: #1c211d; color: #dce2dc; font-size: 11px; }
+    .form-select:focus, .seed-input:focus { border-color: #9dc34e; }
+    .run-btn { width: 100%; margin-top: 17px; }
+    .run-note { margin-top: 9px; color: #788179; text-align: center; font-size: 9px; }
+    .error-banner { display: none; margin-top: 13px; padding: 9px 11px; border: 1px solid #603b37; border-radius: 6px; background: #291c1a; color: #f3a198; font-size: 10px; overflow-wrap: anywhere; }
+    .error-banner.visible { display: block; }
+    .run-panel { margin-top: 17px; overflow: hidden; }
+    .run-panel .panel-head { align-items: center; padding-bottom: 13px; }
+    .text-link { border: 0; background: transparent; color: var(--lime); font-size: 10px; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { padding: 9px 17px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: #778078; font-size: 9px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; }
+    td { padding: 11px 17px; border-bottom: 1px solid #242a25; color: #cbd2cb; font-size: 10px; white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr { cursor: pointer; transition: background .12s; }
+    tbody tr:hover { background: #1c211d; }
+    .run-name { color: #e0e6df; font-size: 10px; font-weight: 600; }
+    .run-id { margin-top: 2px; color: #737d74; font-size: 9px; }
+    .status-tag { display: inline-flex; align-items: center; gap: 5px; color: #aab4aa; font-size: 9px; }
+    .status-tag::before { width: 6px; height: 6px; border-radius: 50%; background: #778078; content: ""; }
+    .status-tag.completed { color: #c9efa1; }
+    .status-tag.completed::before { background: var(--lime); }
+    .status-tag.running, .status-tag.queued { color: #f4cb83; }
+    .status-tag.running::before, .status-tag.queued::before { background: #f4cb83; animation: pulse 1.3s infinite; }
+    .status-tag.failed { color: #f08e82; }
+    .status-tag.failed::before { background: var(--red); }
+    @keyframes pulse { 50% { opacity: .35; } }
+    .empty-table { padding: 25px; color: #7f8980; text-align: center; font-size: 11px; }
+    .toast { position: fixed; right: 23px; bottom: 22px; z-index: 5; max-width: min(390px, calc(100vw - 32px)); padding: 11px 15px; border: 1px solid #444d43; border-radius: 7px; background: #202720; color: #dce4dc; box-shadow: 0 12px 35px #0006; font-size: 11px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: .2s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    @media (max-width: 1120px) {
+      .main { padding-right: 25px; padding-left: 25px; }
+      .workspace { grid-template-columns: minmax(0, 1.3fr) minmax(280px, .9fr); }
+      .metric-grid { gap: 9px; }
+      .metric { padding: 14px; }
+    }
+    @media (max-width: 850px) {
+      .sidebar { width: 64px; align-items: center; padding: 20px 8px; }
+      .brand { padding: 0; }
+      .brand-copy, .nav-label, .nav-item span, .nav-count, .potential-card, .sidebar-foot span:last-child { display: none; }
+      .nav-item { width: 43px; height: 42px; justify-content: center; padding: 0; margin-top: 5px; }
+      .nav-item svg { width: 18px; height: 18px; }
+      .sidebar-foot { padding: 13px 5px 0; }
+      .main { margin-left: 64px; }
+      .workspace { grid-template-columns: 1fr; }
+      .sim-panel { grid-row: 1; }
+      .metric-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 520px) {
+      .main { padding: 0 14px 30px; }
+      .topbar { height: 58px; }
+      .hero { align-items: flex-start; flex-direction: column; padding: 25px 0 20px; }
+      .hero .primary-btn { align-self: stretch; }
+      .metric { min-height: 88px; padding: 12px; }
+      .metric-value { font-size: 21px; }
+      .panel-head { padding-right: 13px; padding-left: 13px; }
+      th, td { padding-right: 11px; padding-left: 11px; }
+      .run-panel .panel-head { align-items: flex-start; }
+      .chart-wrap { height: 175px; }
+      .structure-stage { height: 285px; }
+      .structure-footer { gap: 7px; padding: 9px 10px; }
+      .frame-label { min-width: 83px; font-size: 8px; }
+      .structure-legend { gap: 9px; padding-right: 11px; padding-left: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+            <ellipse cx="12" cy="12" rx="9" ry="3.7"/>
+            <ellipse cx="12" cy="12" rx="9" ry="3.7" transform="rotate(60 12 12)"/>
+            <ellipse cx="12" cy="12" rx="9" ry="3.7" transform="rotate(120 12 12)"/>
+          </svg>
+        </div>
+        <div class="brand-copy"><div class="brand-name">NanoSim</div><div class="brand-caption">Research studio</div></div>
+      </div>
+      <div class="nav-label">WORKSPACE</div>
+      <button class="nav-item active" type="button" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/></svg>
+        <span>Overview</span>
+      </button>
+      <button class="nav-item" id="nav-runs" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 6-7"/></svg>
+        <span>Simulations</span><span class="nav-count" id="nav-count">0</span>
+      </button>
+      <button class="nav-item" id="nav-new" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/></svg>
+        <span>New simulation</span>
+      </button>
+      <div class="sidebar-spacer"></div>
+      <div class="potential-card">
+        <div class="potential-top"><span>Au EAM · Foiles 1986</span><span class="verified" title="Checksum verified"></span></div>
+        <p>Validated potential<br>DOI 10.1103/PhysRevB.33.7983</p>
+      </div>
+      <div class="sidebar-foot"><span class="status-dot"></span><span>Local engine ready</span></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumbs">Workspace <span aria-hidden="true">/</span> <strong>Overview</strong></div>
+        <div class="top-actions"><div class="local-pill"><span class="status-dot"></span> Local workspace</div><div class="avatar">Au</div></div>
+      </header>
+      <section class="hero">
+        <div>
+          <div class="eyebrow">Molecular dynamics workspace</div>
+          <h1>Good science starts here.</h1>
+          <p>Build, run, and understand atomistic simulations.</p>
+        </div>
+        <button class="primary-btn" id="hero-new" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          New simulation
+        </button>
+      </section>
+
+      <section class="metric-grid" aria-label="Workspace summary">
+        <article class="metric"><div class="metric-label"><span class="metric-icon">◷</span> Total simulations</div><div class="metric-value" id="metric-runs">—</div><div class="metric-note">Saved in this workspace</div></article>
+        <article class="metric"><div class="metric-label"><span class="metric-icon">◎</span> Atoms simulated</div><div class="metric-value" id="metric-atoms">—</div><div class="metric-note">Across completed runs</div></article>
+        <article class="metric"><div class="metric-label"><span class="metric-icon">⌁</span> Latest temperature</div><div class="metric-value" id="metric-temp">—</div><div class="metric-note">Mean production temperature</div></article>
+        <article class="metric"><div class="metric-label"><span class="metric-icon">◉</span> Engine status</div><div class="metric-value" style="font-size:19px">Ready</div><div class="metric-note">LAMMPS · Au EAM potential</div></article>
+      </section>
+
+      <section class="workspace">
+        <div class="workspace-left">
+          <article class="panel structure-panel">
+            <div class="viewer-mode-bar">
+              <div><div class="viewer-mode-title">3D structure studio</div><div class="viewer-mode-note" id="structure-subtitle">Explore a simulation or browse reference molecules</div></div>
+              <div class="viewer-tabs" role="group" aria-label="3D structure source">
+                <button class="viewer-tab" id="tab-simulations" type="button" aria-pressed="true">Simulations</button>
+                <button class="viewer-tab" id="tab-molecules" type="button" aria-label="Molecule library" aria-pressed="false">Molecule library<span class="viewer-tab-count" id="molecule-total" aria-hidden="true">…</span></button>
+              </div>
+            </div>
+            <div class="viewer-toolbar">
+              <select class="select-small" id="structure-run" aria-label="Choose simulation to view in 3D"><option value="">Select a run</option></select>
+              <div class="molecule-controls" id="molecule-controls" hidden>
+                <input class="molecule-search" id="molecule-search" type="search" placeholder="Search name or formula" aria-label="Search molecule library">
+                <span class="molecule-count" id="molecule-count">0 molecules</span>
+              </div>
+            </div>
+            <div class="molecule-browser" id="molecule-browser" hidden>
+              <p class="molecule-disclaimer">Reference geometries for viewing only; molecular simulation potentials are not configured.</p>
+              <div class="molecule-list" id="molecule-list" aria-label="Available reference molecules"></div>
+            </div>
+            <div class="structure-stage" id="structure-stage">
+              <canvas id="structure-canvas" role="img" aria-label="Interactive three-dimensional gold nanoparticle"></canvas>
+              <div class="structure-empty" id="structure-empty" hidden>Choose a completed simulation to load its atom trajectory.</div>
+              <div class="structure-tooltip" id="structure-tooltip"></div>
+              <div class="structure-hint" id="structure-hint">Drag to rotate · Scroll to zoom · Hover an atom for coordinates</div>
+            </div>
+            <div class="structure-footer">
+              <button class="viewer-button" id="play-trajectory" type="button" aria-label="Play trajectory">▶</button>
+              <input id="frame-slider" type="range" min="0" max="0" value="0" aria-label="Trajectory frame" disabled>
+              <span class="frame-label" id="frame-label">Frame —</span>
+              <button class="viewer-button" id="reset-camera" type="button" aria-label="Reset camera">Reset</button>
+            </div>
+            <div class="structure-legend">
+              <span class="atom-legend"><i class="atom-dot"></i> Bulk-like · CN ≥ 12</span>
+              <span class="atom-legend"><i class="atom-dot surface"></i> Surface · CN &lt; 12</span>
+              <span class="viewer-stats" id="structure-stats">Positions in Å</span>
+            </div>
+          </article>
+          <article class="panel chart-panel">
+            <div class="panel-head">
+              <div><div class="panel-title">Thermodynamic profile</div><div class="panel-subtitle" id="chart-subtitle">Select a completed run to explore its output</div></div>
+              <select class="select-small" id="chart-run" aria-label="Choose simulation to chart"><option value="">Select a run</option></select>
+            </div>
+            <div class="chart-legend"><span class="legend-item"><i class="legend-line"></i> Temperature (K)</span><span class="legend-item"><i class="legend-line blue"></i> Potential energy (eV / atom)</span></div>
+            <div class="chart-wrap" id="chart-wrap"><div class="empty-chart">Run a simulation to see its thermodynamic profile.</div></div>
+            <div class="chart-foot"><span>Production trajectory</span><span id="chart-duration">Time (ps)</span></div>
+          </article>
+        </div>
+
+        <article class="panel sim-panel" id="sim-panel">
+          <div class="panel-head">
+            <div><div class="panel-title">Configure simulation</div><div class="panel-subtitle">Gold nanoparticle · Foiles EAM potential</div></div>
+            <span class="verified" title="Potential integrity verified"></span>
+          </div>
+          <form class="form-content" id="run-form">
+            <div class="field">
+              <div class="field-head"><label for="diameter">Particle diameter</label><output id="diameter-output">2.5 nm</output></div>
+              <div class="range-line"><span class="range-edge">1 nm</span><input id="diameter" type="range" min="1" max="5" step="0.5" value="2.5"><span class="range-edge">5 nm</span></div>
+              <div class="field-note">Spherical FCC nanoparticle · lattice constant 4.08 Å</div>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="temperature">Target temperature</label><output id="temperature-output">300 K</output></div>
+              <div class="range-line"><span class="range-edge">50 K</span><input id="temperature" type="range" min="50" max="1200" step="50" value="300"><span class="range-edge">1200 K</span></div>
+            </div>
+            <div class="form-divider"></div>
+            <div class="field">
+              <div class="field-head"><label for="equil">Equilibration</label></div>
+              <select id="equil" class="form-select"><option value="1">1 ps · Quick</option><option value="5" selected>5 ps · Standard</option><option value="20">20 ps · Thorough</option><option value="0">Skip equilibration</option></select>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="production">Production run</label></div>
+              <select id="production" class="form-select"><option value="2">2 ps · Quick</option><option value="10" selected>10 ps · Standard</option><option value="50">50 ps · Extended</option></select>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="seed">Random seed</label></div>
+              <input id="seed" class="seed-input" type="number" min="1" max="2147483647" value="4928459" required>
+            </div>
+            <div class="error-banner" id="form-error" role="alert"></div>
+            <button class="primary-btn run-btn" id="run-btn" type="submit">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5c0-.8.9-1.3 1.6-.9l10.1 6.4a1.2 1.2 0 0 1 0 2L9.6 19.4a1.1 1.1 0 0 1-1.6-.9z"/></svg>
+              <span>Run simulation</span>
+            </button>
+            <div class="run-note">Runs locally · Results stay on this machine</div>
+          </form>
+        </article>
+      </section>
+
+      <section class="panel run-panel" id="runs-panel">
+        <div class="panel-head">
+          <div><div class="panel-title">Recent simulations</div><div class="panel-subtitle">Run history and analysis summaries</div></div>
+          <button class="text-link" id="refresh-runs" type="button">Refresh ↻</button>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Simulation</th><th>Status</th><th>Atoms</th><th>Temperature</th><th>Duration</th><th>Created</th></tr></thead>
+            <tbody id="runs-body"><tr><td colspan="6" class="empty-table">Loading workspace…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    let runs = [];
+    let selectedRunId = "";
+    let viewerMode = "simulations";
+    let moleculeCatalog = [];
+    let selectedMoleculeName = "";
+    let activeRunId = "";
+    let toastTimer;
+    let thermoPoints = null;
+    let thermoAtomCount = 1;
+    let structureData = null;
+    let structureFrameIndex = 0;
+    let structureCenter = [0, 0, 0];
+    let structureRadius = 1;
+    let structureYaw = -0.65;
+    let structurePitch = 0.35;
+    let structureZoom = 1;
+    let structurePointer = null;
+    let projectedAtoms = [];
+    let animationTimer = null;
+
+    function showToast(message) {
+      const toast = $("#toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+    }
+
+    async function request(url, options) {
+      const response = await fetch(url, options);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+      return data;
+    }
+
+    function formatNumber(value, digits = 0) {
+      return Number.isFinite(Number(value)) ? Number(value).toLocaleString(undefined, { maximumFractionDigits: digits }) : "—";
+    }
+
+    function statusLabel(status) {
+      return ({ completed: "Completed", running: "Running", queued: "Queued", failed: "Failed", unknown: "Saved" })[status] || status;
+    }
+
+    function updateSummary() {
+      const completed = runs.filter(run => run.summary);
+      $("#metric-runs").textContent = formatNumber(runs.length);
+      $("#nav-count").textContent = formatNumber(runs.length);
+      $("#metric-atoms").textContent = formatNumber(completed.reduce((sum, run) => sum + (run.summary.n_atoms || 0), 0));
+      const latest = completed[0]?.summary?.temperature_K?.mean;
+      $("#metric-temp").textContent = latest == null ? "—" : `${formatNumber(latest, 1)} K`;
+    }
+
+    function renderRuns() {
+      const body = $("#runs-body");
+      if (!runs.length) {
+        body.innerHTML = '<tr><td colspan="6" class="empty-table">No simulations yet. Configure a run above to get started.</td></tr>';
+      } else {
+        body.innerHTML = runs.slice(0, 12).map(run => {
+          const meta = run.metadata || {};
+          const settings = meta.settings || {};
+          const summary = run.summary || {};
+          const diameter = settings.diameter_nm ?? run.id.match(/(\d+(?:\.\d+)?)nm/)?.[1];
+          const title = diameter ? `Au nanoparticle · ${diameter} nm` : run.id.replaceAll("_", " ");
+          const created = new Date(run.updated_at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+          const error = run.error ? ` title="${escapeHtml(run.error)}"` : "";
+          return `<tr data-run-id="${escapeHtml(run.id)}"><td><div class="run-name">${escapeHtml(title)}</div><div class="run-id">${escapeHtml(run.id)}</div></td><td><span class="status-tag ${escapeHtml(run.status)}"${error}>${statusLabel(run.status)}</span></td><td>${formatNumber(summary.n_atoms ?? meta.n_atoms)}</td><td>${summary.temperature_K ? `${formatNumber(summary.temperature_K.mean, 1)} K` : "—"}</td><td>${meta.wall_time_s ? `${formatNumber(meta.wall_time_s, 1)} s` : run.status === "running" ? "In progress" : "—"}</td><td>${created}</td></tr>`;
+        }).join("");
+        body.querySelectorAll("tr[data-run-id]").forEach(row => row.addEventListener("click", () => selectRun(row.dataset.runId)));
+      }
+      const available = runs.filter(run => run.status === "completed" || run.summary);
+      const options = '<option value="">Select a run</option>' + available.map(run => `<option value="${escapeHtml(run.id)}">${escapeHtml(run.id)}</option>`).join("");
+      $("#chart-run").innerHTML = options;
+      $("#structure-run").innerHTML = options;
+      if (available.some(run => run.id === selectedRunId)) {
+        $("#chart-run").value = selectedRunId;
+        $("#structure-run").value = selectedRunId;
+      } else if (available.length) {
+        selectedRunId = available[0].id;
+        $("#chart-run").value = selectedRunId;
+        $("#structure-run").value = selectedRunId;
+        loadChart(selectedRunId);
+        loadStructure(selectedRunId);
+      }
+      updateSummary();
+    }
+
+    function renderMoleculeLibrary() {
+      const query = $("#molecule-search").value.trim().toLowerCase();
+      const matches = moleculeCatalog.filter(molecule =>
+        `${molecule.name} ${molecule.formula}`.toLowerCase().includes(query)
+      );
+      $("#molecule-count").textContent = `${matches.length} / ${moleculeCatalog.length}`;
+      $("#molecule-list").innerHTML = matches.length
+        ? matches.map(molecule => `<button class="molecule-item" type="button" data-molecule="${escapeHtml(molecule.name)}" aria-pressed="${molecule.name === selectedMoleculeName}"><span class="molecule-name">${escapeHtml(molecule.name)}</span><span class="molecule-formula">${escapeHtml(molecule.formula)} · ${molecule.atom_count} atoms</span></button>`).join("")
+        : '<div class="empty-chart">No matching molecules.</div>';
+    }
+
+    async function loadMoleculeCatalog() {
+      try {
+        const data = await request("/api/molecules");
+        moleculeCatalog = data.molecules;
+        $("#molecule-total").textContent = moleculeCatalog.length;
+        renderMoleculeLibrary();
+        if (viewerMode === "molecules" && !selectedMoleculeName && moleculeCatalog.length) {
+          const preferred = ["H2O", "CO2", "CH4", "NH3", "C6H6"];
+          selectedMoleculeName = preferred.find(name => moleculeCatalog.some(item => item.name === name))
+            || moleculeCatalog[0].name;
+          renderMoleculeLibrary();
+          loadMolecule(selectedMoleculeName);
+        }
+      } catch (error) {
+        $("#molecule-total").textContent = "!";
+        $("#molecule-list").innerHTML = `<div class="empty-chart">${escapeHtml(error.message)}</div>`;
+      }
+    }
+
+    function setViewerMode(mode) {
+      viewerMode = mode;
+      const isLibrary = mode === "molecules";
+      $("#tab-simulations").setAttribute("aria-pressed", String(!isLibrary));
+      $("#tab-molecules").setAttribute("aria-pressed", String(isLibrary));
+      $("#structure-run").hidden = isLibrary;
+      $("#molecule-controls").hidden = !isLibrary;
+      $("#molecule-browser").hidden = !isLibrary;
+      if (isLibrary) {
+        $("#structure-hint").textContent = "Drag to rotate · Scroll to zoom · Hover an atom for coordinates";
+        if (moleculeCatalog.length) {
+          if (!selectedMoleculeName || !moleculeCatalog.some(item => item.name === selectedMoleculeName)) {
+            const preferred = ["H2O", "CO2", "CH4", "NH3", "C6H6"];
+            selectedMoleculeName = preferred.find(name => moleculeCatalog.some(item => item.name === name))
+              || moleculeCatalog[0].name;
+          }
+          renderMoleculeLibrary();
+          if (structureData?.kind !== "molecule" || structureData.name !== selectedMoleculeName) {
+            loadMolecule(selectedMoleculeName);
+          }
+        } else {
+          $("#structure-empty").textContent = "Loading reference molecule library…";
+          $("#structure-empty").hidden = false;
+        }
+      } else {
+        $("#structure-hint").textContent = "Drag to rotate · Scroll to zoom · Hover an atom for coordinates";
+        if (!selectedRunId) {
+          structureData = null;
+          $("#structure-empty").textContent = "Choose a completed simulation to load its atom trajectory.";
+          $("#structure-empty").hidden = false;
+        }
+      }
+    }
+
+    function selectMolecule(name) {
+      if (!moleculeCatalog.some(molecule => molecule.name === name)) return;
+      selectedMoleculeName = name;
+      renderMoleculeLibrary();
+      loadMolecule(name);
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+    }
+
+    async function refreshRuns() {
+      try {
+        const data = await request("/api/runs");
+        runs = data.runs;
+        renderRuns();
+        if (activeRunId) {
+          const active = runs.find(run => run.id === activeRunId);
+          if (active && ["completed", "failed"].includes(active.status)) {
+            activeRunId = "";
+            $("#run-btn").disabled = false;
+            $("#run-btn span").textContent = "Run simulation";
+            if (active.status === "completed") {
+              showToast("Simulation complete. Results are ready.");
+              selectRun(active.id);
+            } else {
+              $("#form-error").textContent = active.error || "Simulation failed.";
+              $("#form-error").classList.add("visible");
+            }
+          }
+        }
+      } catch (error) {
+        $("#runs-body").innerHTML = `<tr><td colspan="6" class="empty-table">${escapeHtml(error.message)} Start the GUI with <code>python -m frontend.app</code>.</td></tr>`;
+      }
+    }
+
+    async function selectRun(runId) {
+      selectedRunId = runId;
+      $("#chart-run").value = runId;
+      $("#structure-run").value = runId;
+      setViewerMode("simulations");
+      if (runId) await Promise.all([loadChart(runId), loadStructure(runId)]);
+    }
+
+    async function loadChart(runId) {
+      if (!runId) return;
+      const wrap = $("#chart-wrap");
+      try {
+        const run = await request(`/api/runs/${encodeURIComponent(runId)}`);
+        const points = run.thermo || [];
+        thermoPoints = points;
+        thermoAtomCount = run.summary?.n_atoms || 1;
+        if (points.length < 2) {
+          wrap.innerHTML = '<div class="empty-chart">Thermodynamic output is not available for this run.</div>';
+          return;
+        }
+        $("#chart-subtitle").textContent = `${run.id} · ${formatNumber(run.summary?.n_atoms, 0)} atoms`;
+        $("#chart-duration").textContent = `${formatNumber(points[points.length - 1].Time, 2)} ps total`;
+        wrap.innerHTML = '<canvas id="chart" role="img" aria-label="Temperature and energy through the production run"></canvas>';
+        drawChart(points, thermoAtomCount);
+      } catch (error) {
+        wrap.innerHTML = `<div class="empty-chart">${escapeHtml(error.message)}</div>`;
+      }
+    }
+
+    function drawChart(points, nAtoms) {
+      const canvas = $("#chart");
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(rect.width * ratio));
+      canvas.height = Math.max(1, Math.round(rect.height * ratio));
+      const ctx = canvas.getContext("2d");
+      ctx.scale(ratio, ratio);
+      const width = rect.width;
+      const height = rect.height;
+      const pad = { top: 10, right: 43, bottom: 25, left: 39 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+      const temps = points.map(p => p.Temp);
+      const energies = points.map(p => p.PotEng / nAtoms);
+      const times = points.map(p => p.Time);
+      const minT = Math.min(...temps), maxT = Math.max(...temps);
+      const tPad = Math.max((maxT - minT) * .18, 2);
+      const minTemp = minT - tPad, maxTemp = maxT + tPad;
+      const minEnergy = Math.min(...energies), maxEnergy = Math.max(...energies);
+      const ePad = Math.max((maxEnergy - minEnergy) * .18, .001);
+      const lowE = minEnergy - ePad, highE = maxEnergy + ePad;
+      ctx.font = "9px system-ui";
+      ctx.strokeStyle = "#29302b";
+      ctx.fillStyle = "#808a81";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 3; i++) {
+        const y = pad.top + (plotH * i / 3);
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(width - pad.right, y); ctx.stroke();
+        ctx.textAlign = "right";
+        ctx.fillText((maxTemp - (maxTemp - minTemp) * i / 3).toFixed(0), pad.left - 7, y + 3);
+        ctx.textAlign = "left";
+        ctx.fillText((highE - (highE - lowE) * i / 3).toFixed(2), width - pad.right + 7, y + 3);
+      }
+      ctx.textAlign = "center";
+      for (let i = 0; i <= 4; i++) {
+        const x = pad.left + plotW * i / 4;
+        const time = times[0] + (times[times.length - 1] - times[0]) * i / 4;
+        ctx.fillText(time.toFixed(1), x, height - 7);
+      }
+      const plot = (values, min, max, color) => {
+        ctx.beginPath();
+        values.forEach((value, i) => {
+          const x = pad.left + plotW * i / (values.length - 1);
+          const y = pad.top + plotH * (1 - (value - min) / (max - min || 1));
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = color; ctx.lineWidth = 1.8; ctx.stroke();
+      };
+      plot(temps, minTemp, maxTemp, "#c5f36b");
+      plot(energies, lowE, highE, "#86c9ee");
+    }
+
+    function drawChartForResize() {
+      if (thermoPoints?.length > 1) drawChart(thermoPoints, thermoAtomCount);
+    }
+
+    async function loadStructure(runId) {
+      const empty = $("#structure-empty");
+      empty.textContent = "Loading trajectory coordinates…";
+      empty.hidden = false;
+      stopTrajectory();
+      try {
+        const data = await request(`/api/runs/${encodeURIComponent(runId)}/structure`);
+        if (selectedRunId !== runId || viewerMode !== "simulations") return;
+        structureData = data;
+        $("#structure-canvas").setAttribute("aria-label", "Interactive three-dimensional gold nanoparticle");
+        structureFrameIndex = data.frames.length - 1;
+        fitStructure(data);
+        $("#structure-subtitle").textContent = `${data.run_id} · ${formatNumber(data.atom_count)} gold atoms`;
+        $("#structure-stats").textContent = `${data.frames.length} of ${data.source_frame_count} trajectory frames · coordinates in Å`;
+        $("#frame-slider").max = String(data.frames.length - 1);
+        $("#frame-slider").value = String(structureFrameIndex);
+        $("#frame-slider").disabled = data.frames.length < 2;
+        $("#play-trajectory").disabled = data.frames.length < 2;
+        renderStructureLegend();
+        empty.hidden = true;
+        renderStructure();
+      } catch (error) {
+        if (selectedRunId !== runId) return;
+        structureData = null;
+        empty.textContent = error.message;
+        empty.hidden = false;
+        $("#structure-stats").textContent = "Positions in Å";
+        $("#frame-slider").disabled = true;
+        $("#play-trajectory").disabled = true;
+      }
+    }
+
+    async function loadMolecule(name) {
+      $("#structure-empty").textContent = "Loading reference molecule…";
+      $("#structure-empty").hidden = false;
+      stopTrajectory();
+      try {
+        const data = await request(`/api/molecules/${encodeURIComponent(name)}`);
+        if (viewerMode !== "molecules" || selectedMoleculeName !== name) return;
+        structureData = data;
+        $("#structure-canvas").setAttribute("aria-label", `3D reference geometry of ${data.name} (${data.formula})`);
+        structureFrameIndex = 0;
+        fitStructure(data);
+        $("#structure-subtitle").textContent = `${data.name} · ${data.formula} · ${data.atom_count} atoms`;
+        $("#structure-stats").textContent = `${data.source} · display only`;
+        $("#frame-slider").max = "0";
+        $("#frame-slider").value = "0";
+        $("#frame-slider").disabled = true;
+        $("#play-trajectory").disabled = true;
+        renderStructureLegend();
+        $("#structure-empty").hidden = true;
+        renderStructure();
+      } catch (error) {
+        if (viewerMode !== "molecules" || selectedMoleculeName !== name) return;
+        $("#structure-empty").textContent = error.message;
+        $("#structure-empty").hidden = false;
+      }
+    }
+
+    function fitStructure(data) {
+      const first = data.frames[0].positions_angstrom;
+      structureCenter = first.reduce(
+        (sum, position) => sum.map((value, axis) => value + position[axis] / first.length),
+        [0, 0, 0]
+      );
+      structureRadius = 0;
+      for (const frame of data.frames) {
+        for (const position of frame.positions_angstrom) {
+          const distance = Math.hypot(...position.map((value, axis) => value - structureCenter[axis]));
+          structureRadius = Math.max(structureRadius, distance);
+        }
+      }
+    }
+
+    const elementColors = {
+      H: "#e8ece8", He: "#d8d0a8", Li: "#b783e0", Be: "#a9c761", B: "#dc9a83",
+      C: "#a8afb7", N: "#668be0", O: "#e45d58", F: "#82c95b", Ne: "#b7d4ee",
+      Na: "#9d70dc", Mg: "#70c66f", Al: "#aab7bf", Si: "#c5a176", P: "#e99448",
+      S: "#e4d44d", Cl: "#64bd68", Ar: "#8fc8d0", Br: "#a75a3d", I: "#8662b5",
+    };
+
+    function renderStructureLegend() {
+      if (structureData?.kind === "molecule") {
+        const elements = [...new Set(structureData.elements)];
+        $(".structure-legend").innerHTML = elements.map(element =>
+          `<span class="atom-legend"><i class="atom-dot" style="background:${elementColors[element] || "#bdc5bd"}"></i>${escapeHtml(element)}</span>`
+        ).join("") + '<span class="viewer-stats" id="structure-stats"></span>';
+        $("#structure-stats").textContent = `${structureData.source} · display only`;
+        return;
+      }
+      $(".structure-legend").innerHTML = '<span class="atom-legend"><i class="atom-dot"></i> Bulk-like · CN ≥ 12</span><span class="atom-legend"><i class="atom-dot surface"></i> Surface · CN &lt; 12</span><span class="viewer-stats" id="structure-stats">Positions in Å</span>';
+      $("#structure-stats").textContent = `${structureData?.frames.length || 0} of ${structureData?.source_frame_count || 0} trajectory frames · coordinates in Å`;
+    }
+
+    function renderStructure() {
+      if (!structureData) return;
+      const canvas = $("#structure-canvas");
+      const bounds = canvas.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return;
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.round(bounds.width * ratio);
+      canvas.height = Math.round(bounds.height * ratio);
+      const context = canvas.getContext("2d");
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.clearRect(0, 0, bounds.width, bounds.height);
+
+      const frame = structureData.frames[structureFrameIndex];
+      const maximumAtomRadius = Math.max(...(structureData.radii_angstrom || [1.2]));
+      const scale = Math.min(bounds.width, bounds.height) * 0.45 /
+        (structureRadius + maximumAtomRadius) * structureZoom;
+      const cosYaw = Math.cos(structureYaw), sinYaw = Math.sin(structureYaw);
+      const cosPitch = Math.cos(structurePitch), sinPitch = Math.sin(structurePitch);
+      projectedAtoms = frame.positions_angstrom.map((position, index) => {
+        const x = position[0] - structureCenter[0];
+        const y = position[1] - structureCenter[1];
+        const z = position[2] - structureCenter[2];
+        const rotatedX = x * cosYaw + z * sinYaw;
+        const rotatedZ = -x * sinYaw + z * cosYaw;
+        const rotatedY = y * cosPitch - rotatedZ * sinPitch;
+        const depth = y * sinPitch + rotatedZ * cosPitch;
+        return {
+          index,
+          x: bounds.width / 2 + rotatedX * scale,
+          y: bounds.height / 2 - rotatedY * scale,
+          depth,
+          radius: Math.max(1.5, Math.min(14, (structureData.radii_angstrom?.[index] || 1.2) * scale * 0.85)),
+          coordination: frame.coordination[index],
+        };
+      }).sort((left, right) => left.depth - right.depth);
+
+      const extent = Math.max(structureRadius, 1);
+      if (structureData.bonds?.length) {
+        const byIndex = new Map(projectedAtoms.map(atom => [atom.index, atom]));
+        context.beginPath();
+        for (const [left, right] of structureData.bonds) {
+          const first = byIndex.get(left), second = byIndex.get(right);
+          context.moveTo(first.x, first.y);
+          context.lineTo(second.x, second.y);
+        }
+        context.strokeStyle = "rgb(176 188 180 / 58%)";
+        context.lineWidth = Math.max(1, Math.min(2.5, scale * 0.055));
+        context.stroke();
+      }
+      for (const atom of projectedAtoms) {
+        const shade = 0.68 + 0.32 * (atom.depth + extent) / (2 * extent);
+        const element = structureData.elements?.[atom.index];
+        const base = element
+          ? elementColors[element] || "#bdc5bd"
+          : atom.coordination < 12 ? "#64bfd7" : "#eab54f";
+        const channels = base.match(/[0-9a-f]{2}/gi).map(value => Math.round(parseInt(value, 16) * shade));
+        context.beginPath();
+        context.arc(atom.x, atom.y, atom.radius, 0, Math.PI * 2);
+        context.fillStyle = `rgb(${channels.join(" ")})`;
+        context.fill();
+        context.beginPath();
+        context.arc(atom.x - atom.radius * 0.3, atom.y - atom.radius * 0.3, Math.max(0.7, atom.radius * 0.18), 0, Math.PI * 2);
+        context.fillStyle = "rgb(255 255 255 / 28%)";
+        context.fill();
+      }
+      updateFrameLabel(frame);
+    }
+
+    function updateFrameLabel(frame = structureData?.frames[structureFrameIndex]) {
+      if (!frame) return;
+      if (structureData.kind === "molecule") {
+        $("#frame-label").textContent = "Reference geometry";
+        return;
+      }
+      const frameNumber = structureFrameIndex + 1;
+      $("#frame-label").textContent = `Frame ${frameNumber}/${structureData.frames.length} · ${frame.time_ps.toFixed(2)} ps`;
+    }
+
+    function stopTrajectory() {
+      if (animationTimer !== null) clearInterval(animationTimer);
+      animationTimer = null;
+      const button = $("#play-trajectory");
+      if (button) {
+        button.textContent = "▶";
+        button.setAttribute("aria-label", "Play trajectory");
+      }
+    }
+
+    function toggleTrajectory() {
+      if (!structureData || structureData.frames.length < 2) return;
+      if (animationTimer !== null) {
+        stopTrajectory();
+        return;
+      }
+      if (structureFrameIndex === structureData.frames.length - 1) {
+        structureFrameIndex = 0;
+        $("#frame-slider").value = "0";
+        renderStructure();
+      }
+      $("#play-trajectory").textContent = "Ⅱ";
+      $("#play-trajectory").setAttribute("aria-label", "Pause trajectory");
+      animationTimer = setInterval(() => {
+        structureFrameIndex += 1;
+        $("#frame-slider").value = String(structureFrameIndex);
+        renderStructure();
+        if (structureFrameIndex >= structureData.frames.length - 1) stopTrajectory();
+      }, 120);
+    }
+
+    function showAtomAt(event) {
+      const stage = $("#structure-stage");
+      const rect = stage.getBoundingClientRect();
+      const x = event.clientX - rect.left, y = event.clientY - rect.top;
+      let nearest = null, nearestDistance = Infinity;
+      for (const atom of projectedAtoms) {
+        const distance = Math.hypot(atom.x - x, atom.y - y);
+        if (distance < Math.max(atom.radius, 6) && distance < nearestDistance) {
+          nearest = atom;
+          nearestDistance = distance;
+        }
+      }
+      const tooltip = $("#structure-tooltip");
+      if (!nearest) {
+        tooltip.style.display = "none";
+        return;
+      }
+      const position = structureData.frames[structureFrameIndex].positions_angstrom[nearest.index];
+      const atomId = structureData.atom_ids[nearest.index];
+      tooltip.textContent = `Au #${atomId} · CN ${nearest.coordination}\n${position.map(value => value.toFixed(2)).join(", ")} Å`;
+      tooltip.style.display = "block";
+      tooltip.style.left = `${Math.max(8, Math.min(x + 12, rect.width - tooltip.offsetWidth - 8))}px`;
+      tooltip.style.top = `${Math.max(8, Math.min(y + 12, rect.height - tooltip.offsetHeight - 8))}px`;
+    }
+
+    $("#diameter").addEventListener("input", event => $("#diameter-output").textContent = `${event.target.value} nm`);
+    $("#temperature").addEventListener("input", event => $("#temperature-output").textContent = `${event.target.value} K`);
+    $("#chart-run").addEventListener("change", event => selectRun(event.target.value));
+    $("#structure-run").addEventListener("change", event => selectRun(event.target.value));
+    $("#tab-simulations").addEventListener("click", () => {
+      const needsLoad = selectedRunId && (
+        structureData?.kind !== "trajectory" || structureData.run_id !== selectedRunId
+      );
+      setViewerMode("simulations");
+      if (needsLoad) loadStructure(selectedRunId);
+    });
+    $("#tab-molecules").addEventListener("click", () => setViewerMode("molecules"));
+    $("#molecule-search").addEventListener("input", renderMoleculeLibrary);
+    $("#molecule-list").addEventListener("click", event => {
+      const button = event.target.closest("button[data-molecule]");
+      if (button) selectMolecule(button.dataset.molecule);
+    });
+    $("#frame-slider").addEventListener("input", event => {
+      if (!structureData) return;
+      stopTrajectory();
+      structureFrameIndex = Number(event.target.value);
+      renderStructure();
+    });
+    $("#play-trajectory").addEventListener("click", toggleTrajectory);
+    $("#reset-camera").addEventListener("click", () => {
+      structureYaw = -0.65;
+      structurePitch = 0.35;
+      structureZoom = 1;
+      renderStructure();
+    });
+    $("#structure-canvas").addEventListener("pointerdown", event => {
+      structurePointer = { x: event.clientX, y: event.clientY };
+      $("#structure-canvas").setPointerCapture(event.pointerId);
+      $("#structure-tooltip").style.display = "none";
+    });
+    $("#structure-canvas").addEventListener("pointermove", event => {
+      if (!structurePointer) {
+        showAtomAt(event);
+        return;
+      }
+      structureYaw += (event.clientX - structurePointer.x) * 0.008;
+      structurePitch = Math.max(-1.45, Math.min(1.45, structurePitch + (event.clientY - structurePointer.y) * 0.008));
+      structurePointer = { x: event.clientX, y: event.clientY };
+      renderStructure();
+    });
+    $("#structure-canvas").addEventListener("pointerup", () => { structurePointer = null; });
+    $("#structure-canvas").addEventListener("pointercancel", () => { structurePointer = null; });
+    $("#structure-canvas").addEventListener("pointerleave", () => {
+      if (!structurePointer) $("#structure-tooltip").style.display = "none";
+    });
+    $("#structure-stage").addEventListener("wheel", event => {
+      event.preventDefault();
+      structureZoom = Math.max(0.55, Math.min(3, structureZoom * Math.exp(-event.deltaY * 0.001)));
+      renderStructure();
+    }, { passive: false });
+    $("#refresh-runs").addEventListener("click", refreshRuns);
+    $("#nav-runs").addEventListener("click", () => $("#runs-panel").scrollIntoView({ behavior: "smooth" }));
+    $("#nav-new").addEventListener("click", () => $("#sim-panel").scrollIntoView({ behavior: "smooth" }));
+    $("#hero-new").addEventListener("click", () => $("#sim-panel").scrollIntoView({ behavior: "smooth" }));
+    $("#run-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const errorBox = $("#form-error");
+      errorBox.classList.remove("visible");
+      const seed = Number($("#seed").value);
+      if (!Number.isInteger(seed) || seed < 1 || seed > 2147483647) {
+        errorBox.textContent = "Seed must be an integer between 1 and 2,147,483,647.";
+        errorBox.classList.add("visible");
+        return;
+      }
+      const payload = {
+        diameter: Number($("#diameter").value),
+        temperature: Number($("#temperature").value),
+        equil_ps: Number($("#equil").value),
+        prod_ps: Number($("#production").value),
+        seed
+      };
+      const button = $("#run-btn");
+      button.disabled = true;
+      button.querySelector("span").textContent = "Starting simulation…";
+      try {
+        const result = await request("/api/runs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        activeRunId = result.id;
+        button.querySelector("span").textContent = "Simulation running…";
+        showToast("Simulation started. You can follow its status below.");
+        await refreshRuns();
+      } catch (error) {
+        button.disabled = false;
+        button.querySelector("span").textContent = "Run simulation";
+        errorBox.textContent = error.message;
+        errorBox.classList.add("visible");
+      }
+    });
+
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (selectedRunId) renderStructure();
+        if ($("#chart")) drawChartForResize();
+      }, 150);
+    });
+    refreshRuns();
+    loadMoleculeCatalog();
+    setInterval(refreshRuns, 2500);
+  </script>
+</body>
+</html>

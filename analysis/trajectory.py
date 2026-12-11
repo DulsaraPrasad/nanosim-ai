@@ -1,6 +1,7 @@
 """Reader for LAMMPS ``dump custom`` text trajectories."""
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,30 +19,53 @@ class Frame:
         return np.column_stack([self.columns[n] for n in names])
 
 
+def iter_dump(path: Path) -> Iterator[Frame]:
+    """Yield frames from a LAMMPS text dump without retaining earlier frames."""
+    with Path(path).open() as file:
+        line = file.readline()
+        while line:
+            if not line.startswith("ITEM: TIMESTEP"):
+                line = file.readline()
+                continue
+
+            step_line = file.readline()
+            atom_count_header = file.readline()
+            atom_count_line = file.readline()
+            box_header = file.readline().split()
+            if not step_line or not atom_count_header.startswith("ITEM: NUMBER OF ATOMS"):
+                raise ValueError(f"malformed dump header in {path}")
+            if not atom_count_line or not box_header or box_header[0:2] != ["ITEM:", "BOX"]:
+                raise ValueError(f"malformed box header in {path}")
+            step = int(step_line)
+            atom_count = int(atom_count_line)
+            if "xy" in box_header:
+                raise NotImplementedError("triclinic dumps not supported yet")
+            bounds_rows = []
+            for _ in range(3):
+                row = file.readline().split()
+                if len(row) < 2:
+                    raise ValueError(f"truncated box bounds at timestep {step}")
+                bounds_rows.append([float(value) for value in row[:2]])
+            bounds = np.array(bounds_rows)
+            atom_header = file.readline().split()
+            if atom_header[:2] != ["ITEM:", "ATOMS"]:
+                raise ValueError(f"malformed atom header at timestep {step}")
+            names = atom_header[2:]
+            data = np.empty((atom_count, len(names)), dtype=float)
+            for index in range(atom_count):
+                fields = file.readline().split()
+                if len(fields) != len(names):
+                    raise ValueError(f"truncated frame at timestep {step}")
+                data[index] = fields
+            order = np.argsort(data[:, names.index("id")]) if "id" in names else slice(None)
+            columns = {name: data[order, index] for index, name in enumerate(names)}
+            yield Frame(step, bounds, box_header[3:6], columns)
+            line = file.readline()
+
+
 def read_dump(path: Path) -> list[Frame]:
     """Read every frame. Requires orthogonal boxes (no tilt factors)."""
-    lines = Path(path).read_text().splitlines()
-    frames: list[Frame] = []
-    i = 0
-    while i < len(lines):
-        if not lines[i].startswith("ITEM: TIMESTEP"):
-            i += 1
-            continue
-        step = int(lines[i + 1])
-        n = int(lines[i + 3])
-        box_hdr = lines[i + 4].split()
-        if "xy" in box_hdr:
-            raise NotImplementedError("triclinic dumps not supported yet")
-        boundary = box_hdr[3:6]
-        bounds = np.array([[float(v) for v in lines[i + 5 + k].split()[:2]] for k in range(3)])
-        names = lines[i + 8].split()[2:]
-        data = np.array([l.split() for l in lines[i + 9:i + 9 + n]], dtype=float)
-        if data.shape != (n, len(names)):
-            raise ValueError(f"truncated frame at timestep {step}")
-        order = np.argsort(data[:, names.index("id")]) if "id" in names else slice(None)
-        cols = {nm: data[order, k] for k, nm in enumerate(names)}
-        frames.append(Frame(step, bounds, boundary, cols))
-        i += 9 + n
+    frames = list(iter_dump(path))
     if not frames:
         raise ValueError(f"no frames in {path}")
     return frames

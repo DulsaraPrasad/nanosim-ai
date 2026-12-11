@@ -11,4 +11,6 @@ analysis/* ◄── log_parser, trajectory reader ◄────────�
 - `simulation/engine/runner.py`: input generation and execution, writing reproducibility metadata. It runs LAMMPS **in-process**; the Phase 4 API must call it from an isolated worker process (Celery or subprocess) with CPU, memory and time limits.
 - `analysis/`: pure functions on NumPy arrays and ASE Atoms, independently unit-tested.
 
-Planned (NOT IMPLEMENTED): FastAPI + WebSocket progress, Celery/Redis workers, PostgreSQL, React/Three.js viewer, AI assistant, ML.
+Implemented locally: a browser GUI served by `python -m frontend.app`; it launches simulations in separate Python processes and visualizes trajectory coordinates plus ASE G2 reference molecules in an interactive 3D atom viewer. Reference molecules are display-only; simulation potentials remain Au-only.
+
+Planned (NOT IMPLEMENTED): production FastAPI + WebSocket API, managed workers, PostgreSQL, AI assistant and ML.
