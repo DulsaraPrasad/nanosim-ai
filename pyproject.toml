@@ -1,0 +1,14 @@
+[project]
+name = "nanosim-ai"
+version = "0.1.0"
+description = "NanoSim AI - Intelligent Molecular Dynamics Laboratory (Phase 1 core)"
+requires-python = ">=3.11,<3.13"
+dependencies = ["lammps==2025.7.22.4.0", "mpich", "ase>=3.23", "numpy", "scipy"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["simulation/tests", "analysis/tests", "tests"]
+markers = ["slow: runs LAMMPS (seconds to minutes)"]

@@ -1,0 +1,25 @@
+{
+  "id": "au_eam_foiles1986",
+  "material": "Gold",
+  "elements": ["Au"],
+  "family": "EAM",
+  "pair_style": "eam",
+  "pair_coeff": "* * {file}",
+  "file": "Au_u3.eam",
+  "sha256": "f34555e13ff7abdaf7350515759d0e3f353a3ad7003208052e3d6045311d42be",
+  "units": "metal",
+  "cutoff_angstrom": 5.55,
+  "source_publication": "S. M. Foiles, M. I. Baskes, M. S. Daw, Phys. Rev. B 33, 7983 (1986)",
+  "doi": "10.1103/PhysRevB.33.7983",
+  "repository": "https://github.com/lammps/lammps/blob/stable_22Jul2025/potentials/Au_u3.eam",
+  "license": "Distributed with LAMMPS (GPL-2.0)",
+  "file_header_lattice_constant_angstrom": 4.08,
+  "applicability": "Bulk FCC gold and Au nanostructures near ambient conditions: elastic, thermal, defect and surface behaviour at a qualitative-to-semi-quantitative level.",
+  "known_limitations": [
+    "Single-element funcfl EAM; no alloys with this file.",
+    "Surface energies of EAM models of this generation are typically underestimated relative to experiment; treat absolute nanoparticle surface energetics with caution.",
+    "No electronic effects (e.g. relativistic surface reconstructions of Au are not guaranteed to be reproduced).",
+    "Melting point and high-temperature properties not validated within NanoSim AI yet."
+  ],
+  "validation_status": "IN_PROGRESS: lattice constant and cohesive energy checked by scripts/validate_au_potential.py; see docs/validation.md"
+}
